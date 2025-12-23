@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() => runApp(ShoppingListApp());
+
+class ShoppingListApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Shopping List',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: ShoppingListPage(),
+    );
+  }
+}
+
+class ShoppingListPage extends StatefulWidget {
+  @override
+  _ShoppingListPageState createState() => _ShoppingListPageState();
+}
+
+class _ShoppingListPageState extends State<ShoppingListPage> {
+  List<String> _shoppingItems = [];
+  final TextEditingController _textController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadShoppingList();
+  }
+
+  void _loadShoppingList() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _shoppingItems = prefs.getStringList('shopping_list') ?? [];
+    });
+  }
+
+  void _saveShoppingList() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('shopping_list', _shoppingItems);
+  }
+
+  void _addItem() {
+    final String newItem = _textController.text.trim();
+    if (newItem.isNotEmpty) {
+      setState(() {
+        _shoppingItems.add(newItem);
+        _textController.clear();
+      });
+      _saveShoppingList();
+    }
+  }
+
+  void _removeItem(int index) {
+    setState(() {
+      _shoppingItems.removeAt(index);
+    });
+    _saveShoppingList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Shopping List'),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.share),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Sharing feature coming soon!')),
+              );
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.all(8.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _textController,
+                    decoration:
+                        InputDecoration(labelText: 'Add item', border: OutlineInputBorder()),
+                  ),
+                ),
+                SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _addItem,
+                  child: Text('Add'),
+                )
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _shoppingItems.length,
+              itemBuilder: (context, index) {
+                return ListTile(
+                  title: Text(_shoppingItems[index]),
+                  trailing: IconButton(
+                    icon: Icon(Icons.delete, color: Colors.red),
+                    onPressed: () => _removeItem(index),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
